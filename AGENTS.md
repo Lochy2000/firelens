@@ -2,6 +2,13 @@
 
 Read this first, then `.agents/context/` and `docs/`.
 
+Roles: `.agents/README.md` — researcher and reviewer are read-only,
+builder is the only writer. No in-product agent framework (see decisions).
+
+Commands: `npm test` (Node 24+, no dependencies yet). Core logic lives
+in `lib/` (types, rules, presets, exporters), framework-free until the
+Next.js scaffold lands.
+
 ## What this is
 
 AWS Amplify Your Ideas entry (deadline 15 Jan 2027, 11:59pm PT). Public workbench: Nova Micro generates dirty AWS logs → Jev audits → guardrail toggles → deterministic redaction → Jev re-audits → export FireLens config. Category `#workplace-efficiency`.

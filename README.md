@@ -6,7 +6,7 @@ Built for the AWS Amplify Your Ideas competition (`#workplace-efficiency`), on t
 
 ## Status
 
-Planning. No application code yet — see `docs/plan.md`. Architecture, data model and diagrams are in `docs/`; agent context is in `AGENTS.md` and `.agents/`.
+Core loop built and tested (`lib/`: rule engine, presets, FireLens exporters; `npm test`). Next.js/Amplify scaffold, Nova generation and Jev audit are next — see `docs/plan.md`. Architecture, data model and diagrams are in `docs/`; agent context and roles are in `AGENTS.md` and `.agents/`.
 
 ## How it will work
 

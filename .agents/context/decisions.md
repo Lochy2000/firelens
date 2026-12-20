@@ -7,3 +7,5 @@
 - 20 Dec 2026: Jev per-log audit default for attribution; compare chunked batching empirically before optimising.
 - 20 Dec 2026: Nova chaos with schema validation + bundled fallback batches; demo must survive model/quota failure.
 - Open: region (eu-west-1 vs eu-west-2 — test Nova call), AWS account/profile status, TypeSafe key + ZDR, email hashing feasibility in routers.
+- 20 Dec 2026: Agents — dev-side roles yes (researcher/reviewer read-only, builder sole writer; parallel research and clean-context review are where multi-agent pays, parallel writing is where it breaks), in-product agent framework no (Nova generates, Jev audits, rules clean; extra model calls add cost/latency to a sequential loop). Revisit only if a feature needs planning/tool use.
+- 20 Dec 2026: Core loop first, no AI dependency: `lib/` rule engine + presets + Fluent Bit/Fluentd exporters with tests, before Next.js scaffold. Fluent Bit string redaction via exported guard.lua (modify filter cannot regex-replace — verified).
