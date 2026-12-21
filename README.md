@@ -1,25 +1,45 @@
 # FireLens Guard
 
-An AWS log security workbench: generate realistic dirty AWS logs (leaked secrets, PII, attack probes), audit them with TypeSafe Jev, apply visual guardrails, re-audit the cleaned logs, and export a FireLens configuration that enforces the same rules in production.
+A small workbench for checking what your AWS logs are leaking.
 
-Built for the AWS Amplify Your Ideas competition (`#workplace-efficiency`), on the new AWS Amplify.
+You pick a preset, generate a batch of dirty logs with Nova Micro, or
+paste your own JSON logs. TypeSafe Jev scores each line for secrets,
+personal data and attack traffic. You flip guardrail toggles, the
+rules clean the logs, Jev scores them again, and you export a
+FireLens config fragment that applies the same rules in production.
+
+Built for the AWS Amplify Your Ideas competition
+(`#workplace-efficiency`), on the new AWS Amplify.
 
 ## Status
 
-Core loop built and tested (`lib/`: rule engine, presets, FireLens exporters; `npm test`). Next.js/Amplify scaffold, Nova generation and Jev audit are next see `docs/plan.md`. Architecture, data model and diagrams are in `docs/`; agent context and roles are in `AGENTS.md` and `.agents/`.
+Core loop is built and tested: rule engine, presets and the Fluent
+Bit / Fluentd exporters live in `lib/`, run `npm test`. Next up is
+the Next.js scaffold, then wiring in Nova and Jev. Plan is in
+`docs/plan.md`, setup steps in `docs/setup.md`.
 
-## How it will work
+## How it works
 
-1. Pick a preset scenario (leaked JWT, SQLi probe, UK-GDPR dump), generate a chaos batch with Amazon Nova Micro, or paste your own JSON logs.
-2. Jev scores every line: PII? secret? attack type? risk 0–3.
-3. Toggle guardrails (redact secrets, mask emails, drop healthchecks, remove sensitive keys).
-4. Deterministic rules clean the logs; Jev re-scores them. Before/after, side by side.
-5. Export a FireLens extra-config fragment (Fluent Bit primary, Fluentd secondary), a task-definition snippet and Dockerfile lines.
+1. Pick a preset (leaked JWT, SQL injection probe, UK GDPR dump),
+   generate a batch with Nova Micro, or paste your own logs.
+2. Jev scores every line: personal data, secret, attack type, risk.
+3. Toggle the guardrails: redact secrets, mask emails, drop
+   healthchecks, remove sensitive keys, mask UK personal data.
+4. Plain deterministic rules do the cleaning. Jev re-scores the
+   result so you can see before and after.
+5. Export a FireLens extra-config fragment (Fluent Bit first,
+   Fluentd second), plus the task definition and Dockerfile bits.
 
-Deterministic rules do the redacting. Jev is the auditor, not the guarantee — scores are shown with confidence, never as "verified zero leakage".
+One thing to be clear about: the rules do the redacting, Jev only
+scores. Scores come with confidence values. This does not prove
+nothing leaked, and the UI will not claim it does.
 
-## Principles
+## Notes
 
-- No signup to try it. No raw logs stored, ever.
-- Extensible by design: rule engine, auditor and config exporters sit behind interfaces so saved profiles, shareable reports and more exporters can be added without a rewrite.
-- Verified facts only in planning docs; anything unverified is flagged.
+- No signup needed to try it. Raw logs are never stored.
+- The rule engine, auditor and exporters sit behind interfaces, so
+  saved profiles or more exporters can be added later without a
+  rewrite.
+- Facts in the planning docs were checked against official docs.
+  Anything unchecked is marked UNVERIFIED.
+- Writing style for docs: `.agents/writing.md`.

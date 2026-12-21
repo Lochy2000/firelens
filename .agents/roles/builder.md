@@ -9,7 +9,7 @@ You implement. Read `AGENTS.md` first, then the relevant `docs/` and
 - Core logic (`lib/`) stays framework-free and dependency-free until
   the Next.js scaffold lands; it must be testable with `npm test`.
 - Every behaviour change gets a test. Exported configs get a test that
-  pins their exact shape (filters only, no match/output — see
+  pins their exact shape (filters only, no match/output - see
   verified facts).
 - Update `docs/` / `.agents/context/decisions.md` in the same change
   when scope or a decision moves.

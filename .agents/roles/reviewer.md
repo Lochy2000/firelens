@@ -19,4 +19,4 @@ builder fixes what you find.
 ## Output
 
 Findings ranked by severity, each with file + line and a one-line fix
-suggestion. If it is clean, say so in one line — do not invent nits.
+suggestion. If it is clean, say so in one line - do not invent nits.

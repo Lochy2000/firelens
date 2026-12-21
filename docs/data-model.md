@@ -48,4 +48,4 @@ type AuditRun = {                 // response object; not persisted in v1
 };
 ```
 
-Stretch tables (Amplify backend, Postgres): `profiles(id, owner, name, rules_json)`, `reports(id, owner, created_at, summary_json, is_public)` — summary contains scores/findings counts and sanitised lines only, never raw logs.
+Stretch tables (Amplify backend, Postgres): `profiles(id, owner, name, rules_json)`, `reports(id, owner, created_at, summary_json, is_public)` - summary contains scores/findings counts and sanitised lines only, never raw logs.

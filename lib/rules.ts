@@ -1,6 +1,6 @@
 // Deterministic guardrail rules. These do the redacting; Jev only
 // scores before/after (see AGENTS.md). No model calls, no storage,
-// no dependencies — this must run identically in tests, in route
+// no dependencies - this must run identically in tests, in route
 // handlers, and (mirrored) in the exported FireLens fragments.
 
 import type { CleanResult, Finding, GuardrailProfile, LogLine } from "./types.ts";
@@ -32,10 +32,10 @@ function luhnOk(digits: string): boolean {
 const HEALTHCHECK_PATHS = new Set(["/health", "/healthz", "/ready", "/live", "/ping"]);
 
 // Findings are shown in the UI and may end up in a shared report, so
-// they never carry the matched value itself — not even truncated.
+// they never carry the matched value itself - not even truncated.
 // A 20-char AWS key or a short password would survive truncation whole.
 function hide(value: string): string {
-  return `[hidden · ${value.length} chars]`;
+  return `[hidden , ${value.length} chars]`;
 }
 
 function normaliseKey(key: string): string {

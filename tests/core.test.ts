@@ -59,7 +59,7 @@ test("every preset produces findings and leaves no fake secret behind", () => {
   }
 });
 
-test("exports are filters only — no match/output sections", () => {
+test("exports are filters only - no match/output sections", () => {
   const out = exportConfig(DEFAULT_PROFILE);
   assert.ok(out.fluentBit.includes("[FILTER]"));
   assert.ok(!out.fluentBit.includes("[OUTPUT]"));

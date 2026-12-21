@@ -1,5 +1,5 @@
 // FireLens extra-config fragments, generated from the same profile
-// the workbench applied. Filters only — a match/output in the custom
+// the workbench applied. Filters only - a match/output in the custom
 // fragment would shadow FireLens's generated output (verified facts).
 //
 // Fluent Bit is primary (AWS-recommended router, provided image).
@@ -26,7 +26,7 @@ export function exportConfig(profile: GuardrailProfile): Exports {
 
 function fluentBitFragment(profile: GuardrailProfile): string {
   const parts = [
-    "# FireLens Guard — extra config fragment (filters only).",
+    "# FireLens Guard - extra config fragment (filters only).",
     "# Point FireLens config-file-value at this file; keep guard.lua beside it.",
   ];
   if (profile.dropHealthchecks) {
@@ -89,7 +89,7 @@ function guardLua(profile: GuardrailProfile): string {
     );
   }
   return [
-    "-- FireLens Guard redaction. Mirrors lib/rules.ts — keep in sync.",
+    "-- FireLens Guard redaction. Mirrors lib/rules.ts - keep in sync.",
     "local function clean(s)",
     ...subs,
     "    return s",
@@ -117,7 +117,7 @@ function guardLua(profile: GuardrailProfile): string {
 
 function fluentdFragment(profile: GuardrailProfile): string {
   const parts = [
-    "# FireLens Guard — extra config fragment (filters only).",
+    "# FireLens Guard - extra config fragment (filters only).",
     "# Fluentd is the secondary router; Fluent Bit is AWS-recommended.",
     "# Note: record_transformer rewrites the log field only. For nested",
     "# JSON fields use the Fluent Bit export, whose Lua filter walks",

@@ -1,9 +1,9 @@
-# Local runbook — the steps only you can run
+# Local runbook - the steps only you can run
 
 Your AWS credentials and TypeSafe key stay on your machine. Never
 paste them into chat, and never commit them. Everything below is
 copy-paste; paste back only the *output* (or a screenshot), and if an
-output shows an account ID you can blank it out — I don't need it.
+output shows an account ID you can blank it out - I don't need it.
 
 The AWS CLI is installed on your machine as a whole, not inside the
 repo. Same for Node. The repo only holds code and docs.
@@ -40,7 +40,7 @@ You should see your account details. Don't paste this one back.
 aws agent-toolkit add-skill --skill-name aws-amplify
 ```
 
-Screenshot or copy the output and send me that — the competition
+Screenshot or copy the output and send me that - the competition
 wants proof the skill was used, format unspecified, so we capture it.
 
 ## 4. Get the repo and run the tests
@@ -53,7 +53,7 @@ npm test
 
 Want: 11 passing. (Already cloned? `git pull` instead.)
 
-## 5. First Nova Micro call — settles the region
+## 5. First Nova Micro call - settles the region
 
 Try London first:
 
@@ -64,8 +64,8 @@ aws bedrock-runtime converse --region eu-west-2 \
   --inference-config '{"maxTokens":20}'
 ```
 
-- Works → region is **eu-west-2**, model `amazon.nova-micro-v1:0`.
-- Error about on-demand throughput → try the EU profile in Ireland:
+- Works: region is **eu-west-2**, model `amazon.nova-micro-v1:0`.
+- Error about on-demand throughput: try the EU profile in Ireland:
 
 ```bash
 aws bedrock-runtime converse --region eu-west-1 \
@@ -74,7 +74,7 @@ aws bedrock-runtime converse --region eu-west-1 \
   --inference-config '{"maxTokens":20}'
 ```
 
-- "Account is currently being verified" → new accounts sometimes
+- "Account is currently being verified": new accounts sometimes
   need up to ~2 hours. Wait and retry; tell me if it persists.
 - Paste me the output or the error text. Cost: well under a cent.
 
@@ -92,13 +92,13 @@ curl -s https://api.typesafe.ai/v1/systemone \
 ```
 
 Paste me the JSON response (it contains no secrets). If the question
-format is rejected, paste the error — I'll adjust it against the
+format is rejected, paste the error - I'll adjust it against the
 docs. Close the terminal afterwards if you want the key gone from
 the session.
 
 ## 7. Deploy (after I push the Next.js scaffold)
 
-Not yet — the scaffold comes from me first. When it lands, the
+Not yet - the scaffold comes from me first. When it lands, the
 commands will be, from inside the repo folder:
 
 ```bash
@@ -110,4 +110,4 @@ aws amplifygen3 deploy --env production      # only when preview looks right
 
 `local init` only writes `amplify.jsonc` on your machine; nothing is
 created in AWS until `deploy`. Commit `amplify.jsonc` when it
-appears — or tell me and I'll fold it in.
+appears - or tell me and I'll fold it in.

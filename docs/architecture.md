@@ -2,26 +2,38 @@
 
 ## Shape
 
-Next.js (App Router) on new AWS Amplify. No backend/database in v1. Server route handlers call Bedrock (first-party integration, pinned Nova Micro, scoped IAM) and TypeSafe Jev (HTTPS, secret env var). Everything else is deterministic TypeScript in the app.
+Next.js (App Router) on the new AWS Amplify. No database or backend
+in v1. Route handlers on the server call Bedrock (first-party
+integration, pinned Nova Micro, scoped IAM) and TypeSafe Jev (HTTPS,
+key in a secret env var). The rest is plain TypeScript in the app.
 
 ```mermaid
 flowchart LR
   U[Visitor] --> UI[Workbench UI]
   UI --> API[Next.js route handlers]
-  API --> NOVA[Bedrock Nova Micro<br/>chaos generation]
-  API --> JEV[TypeSafe Jev<br/>before/after audit]
-  API --> CORE[Core: rules + exporters]
-  CORE --> EXP[FireLens fragments<br/>Fluent Bit / Fluentd]
+  API --> NOVA[Bedrock Nova Micro, chaos generation]
+  API --> JEV[TypeSafe Jev, before/after audit]
+  API --> CORE[Core: rules and exporters]
+  CORE --> EXP[FireLens fragments, Fluent Bit / Fluentd]
   API -. fallback .-> BUNDLED[Bundled synthetic batches]
 ```
 
-## Extensibility seams (interfaces)
+## Interfaces
 
-- `LogSource`: preset | paste | nova-chaos → later: file upload, CloudWatch import.
-- `Auditor`: jev → later: chunked Jev, other models, offline rules-only mode.
-- `RuleEngine`: ordered guardrail rules → later: custom regex rules, saved profiles.
-- `ConfigExporter`: fluent-bit | fluentd → later: Vector, OTel Collector, security routing.
-- `RunStore` (stretch): none in v1 → Amplify backend (Postgres + Auth + Data API) for profiles/sanitised reports. Adding it later needs no re-platforming (verified: backend is optional/addable).
+These exist so features can be added without a rewrite.
+
+- `LogSource`: preset, paste, Nova. Later maybe file upload or
+  CloudWatch import.
+- `Auditor`: Jev. Later maybe chunked calls or a rules-only offline
+  mode.
+- `RuleEngine`: ordered guardrail rules. Later maybe custom regex
+  rules and saved profiles.
+- `ConfigExporter`: Fluent Bit, Fluentd. Later maybe Vector or
+  security routing.
+- `RunStore` (stretch only): nothing in v1. Later the Amplify
+  backend (Postgres, Auth, Data API) for profiles and sanitised
+  reports. The backend can be added later without re-platforming
+  (checked).
 
 ## Request flow
 
@@ -31,14 +43,18 @@ sequenceDiagram
   participant API
   participant Nova
   participant Jev
-  UI->>API: scenario / pasted logs + toggles
-  API->>Nova: generate batch (or bundled fallback)
-  API->>Jev: audit raw logs (per-log)
+  UI->>API: scenario or pasted logs, plus toggles
+  API->>Nova: generate batch (or use bundled fallback)
+  API->>Jev: audit raw logs, one call per line
   API->>API: apply deterministic rules
-  API->>Jev: audit sanitised logs
+  API->>Jev: audit cleaned logs
   API-->>UI: logs, findings, before/after scores, export fragments
 ```
 
-## Guardrails on the app itself
+## Limits on the app itself
 
-Batch ≤15 lines, paste size capped well under the 6 MB body limit, preset results cached, kill-switch env var disables model calls (presets + rules still work), 60s route timeout respected with bounded Jev concurrency. No raw logs persisted or logged server-side.
+Batch capped at 15 lines. Paste size capped well under the 6 MB
+request body limit. Preset results cached. A kill-switch env var
+turns model calls off, presets and rules keep working. Route
+handlers have a 60 second timeout, so Jev calls run with bounded
+concurrency. Raw logs are not stored or written to server logs.

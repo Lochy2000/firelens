@@ -1,4 +1,4 @@
-// Shared shapes. Mirrors docs/data-model.md — keep the two in sync.
+// Shared shapes. Mirrors docs/data-model.md - keep the two in sync.
 
 export type LogSourceKind = "preset" | "paste" | "nova";
 
@@ -15,7 +15,7 @@ export interface Finding {
   ruleId: string;
   field: string; // dotted path, "" for whole-line actions
   action: FindingAction;
-  before: string; // hidden placeholder — never the matched value
+  before: string; // hidden placeholder - never the matched value
   after: string;
 }
 

@@ -7,18 +7,18 @@ Jev audits them, deterministic rules clean them. That loop is sequential
 and latency-sensitive; extra model calls would cost money and time without
 making the output better. If a future feature genuinely needs planning or
 tool use (e.g. importing a CloudWatch log group and proposing a profile),
-revisit then — behind the existing interfaces in `docs/architecture.md`.
+revisit then - behind the existing interfaces in `docs/architecture.md`.
 
 **In development:** three roles, defined in `roles/`. The evidence
 (checked 20 Dec 2026) is consistent: multi-agent setups win at parallel
 research and clean-context review, and lose at parallel writing, because
 each writer makes implicit decisions the others cannot see. So:
 
-- `roles/researcher.md` — read-only. Verifies facts against official
+- `roles/researcher.md` - read-only. Verifies facts against official
   docs, checks competitors, returns a short brief with sources.
-- `roles/builder.md` — the only writer. Implements, tests, commits.
+- `roles/builder.md` - the only writer. Implements, tests, commits.
   One builder at a time, one tree.
-- `roles/reviewer.md` — read-only. Fresh context, checks a finished
+- `roles/reviewer.md` - read-only. Fresh context, checks a finished
   change against `AGENTS.md` hard rules and the plan. Does not edit.
 
 Rules of use:
