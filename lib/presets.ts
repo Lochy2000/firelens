@@ -62,7 +62,7 @@ export const PRESETS: Preset[] = [
     lines: [
       line("gdpr-dump", 1, {
         level: "debug", service: "accounts",
-        user: { email: "sam.patel@example.com", password: "hunter2-not-real", plan: "pro" },
+        user: { email: "sam.patel@example.com", password: "hunter2-not-real", plan: "pro", ni: "AB 12 34 56 C", postcode: "SW1A 1AA" },
         message: "loaded profile for sam.patel@example.com",
       }),
       line("gdpr-dump", 2, {

@@ -49,7 +49,7 @@ function fluentBitFragment(profile: GuardrailProfile): string {
       parts.push(`    Remove  ${key}`);
     }
   }
-  if (profile.redactSecrets || profile.maskEmails) {
+  if (profile.redactSecrets || profile.maskEmails || profile.maskUkPii) {
     parts.push(
       "",
       "[FILTER]",
@@ -77,6 +77,15 @@ function guardLua(profile: GuardrailProfile): string {
   if (profile.maskEmails) {
     subs.push(
       '    s = s:gsub("([%w._%%+-])[%w._%%+-]*@([%w.-]+%.%a+)", "%1***@%2")',
+    );
+  }
+  if (profile.maskUkPii) {
+    // Lua patterns are weaker than regex: NI/postcode shapes are
+    // approximate, and cards are shape-only here (no Luhn in Lua).
+    // The workbench rules in lib/rules.ts are the precise version.
+    subs.push(
+      '    s = s:gsub("%u%u%s?%d%d%s?%d%d%s?%d%d%s?[A-D]", "[REDACTED_NI]")',
+      '    s = s:gsub("%u%u?%d[%w]?%s%d%u%u", "[REDACTED_POSTCODE]")',
     );
   }
   return [
@@ -138,6 +147,12 @@ function fluentdFragment(profile: GuardrailProfile): string {
   }
   if (profile.maskEmails) {
     subs.push(".gsub(/([\\w.+-])[\\w.+-]*@([\\w.-]+\\.[A-Za-z]+)/, '\\\\1***@\\\\2')");
+  }
+  if (profile.maskUkPii) {
+    subs.push(
+      ".gsub(/\\b[A-CEGHJ-PR-TW-Z]{2}\\s?\\d{2}\\s?\\d{2}\\s?\\d{2}\\s?[A-D]\\b/i, '[REDACTED_NI]')",
+      ".gsub(/\\b[A-Z]{1,2}\\d[A-Z\\d]?\\s*\\d[A-Z]{2}\\b/i, '[REDACTED_POSTCODE]')",
+    );
   }
   const records = subs.length > 0
     ? [`    log \${record['log'].to_s${subs.join("")}}`]

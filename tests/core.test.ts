@@ -41,7 +41,7 @@ test("drops healthchecks by path and user agent", () => {
 });
 
 test("toggles off means untouched", () => {
-  const off = { redactSecrets: false, maskEmails: false, dropHealthchecks: false, removeSensitiveKeys: [] };
+  const off = { redactSecrets: false, maskEmails: false, maskUkPii: false, dropHealthchecks: false, removeSensitiveKeys: [] };
   const raw = { path: "/health", message: "mail a@b.co" };
   const { lines, findings } = cleanLogs([line(raw)], off);
   assert.deepEqual(lines[0].raw, raw);
@@ -110,4 +110,17 @@ test("exports cover every healthcheck path and secret pattern", () => {
   assert.ok(out.fluentBitLua.includes("sensitive"));
   assert.ok(out.fluentd.includes("Bearer"));
   assert.ok(out.fluentd.includes("AKIA|ASIA"));
+});
+
+test("redacts NI numbers, postcodes and Luhn-valid cards only", () => {
+  const { lines, findings } = cleanLogs(
+    [line({ message: "ni AB 12 34 56 C, home SW1A 1AA, card 4242 4242 4242 4242, order 1234 5678 9012 3456" })],
+    DEFAULT_PROFILE,
+  );
+  const message = String(lines[0].raw["message"]);
+  assert.ok(message.includes("[REDACTED_NI]"));
+  assert.ok(message.includes("[REDACTED_POSTCODE]"));
+  assert.ok(message.includes("[REDACTED_CARD]"));
+  assert.ok(message.includes("1234 5678 9012 3456")); // fails Luhn, left alone
+  assert.equal(findings.filter((f) => f.ruleId.startsWith("pii.")).length, 3);
 });

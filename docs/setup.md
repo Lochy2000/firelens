@@ -14,25 +14,37 @@ Checked 20 Dec 2026. Anything not from official docs is flagged.
 
 ## Accounts (owner only — nobody else can create these)
 
-1. [?] **AWS account** — needed to deploy on Amplify Basic ($0) and
+1. [ ] **AWS account** (none yet, confirmed 21 Dec 2026) — needed to deploy on Amplify Basic ($0) and
    call Bedrock Nova Micro (billed separately, ~$0.035/$0.14 per 1M
    tokens; a demo batch is fractions of a cent). Set a billing budget
    alert at a low threshold the same day; Amplify Basic pauses rather
    than billing overage (verified), Bedrock does not.
-2. [?] **AWS Builder ID / builder.aws.com profile** — free, no card,
+   New-account credits: $100 at signup + up to $100 for activities
+   (incl. a Bedrock prompt and a budget), 6-month Free plan, no card
+   for most new customers on the new signup (AWS, checked 21 Dec
+   2026). Caution: the new project-based signup is region-limited
+   (Stockholm for Europe, secondary sources) and may not unlock all
+   of AWS — UNVERIFIED whether amplifygen3/Bedrock work there. The
+   standard/advanced signup (card required, $1 hold 3-5 days) gives a
+   full account; that is the safer route for this build.
+2. [ ] **AWS Builder ID / builder.aws.com profile** — free, no card,
    separate from the AWS account. Required to register for Amplify
    Your Ideas and to publish the 500+ word article. Pick the alias
    carefully; it becomes the public profile URL.
 3. [ ] **Register for the hackathon** on the Builder Center page once
    the profile exists. One entry per person/team.
-4. [?] **TypeSafe account + API key** — sign in at
+4. [ ] **TypeSafe account + API key** — sign in at
    console.typesafe.ai (Google or email code), key at
    console.typesafe.ai/keys. Signups reopened 27 Sep 2026; new
    accounts get no free credits (secondary sources, 20 Dec 2026), so
    expect to add billing. Jev is $0.042/1M input tokens, output free;
    1.16 promo $0.021 to 31 Dec 2026 (verified facts). Check
-   console.typesafe.ai/rate-limits once in — rate limits are only
-   visible there (UNVERIFIED until then).
+   console.typesafe.ai/rate-limits once in. Default limits are
+   100k tokens/sec and 80 requests/sec per organisation (TypeSafe
+   help centre, checked 21 Dec 2026) — far above demo needs.
+   Billing is prepaid credits via Settings -> Billing, no free/trial
+   credits; a few dollars covers testing (help centre). Minimum
+   top-up UNVERIFIED until checkout; leave auto-recharge off.
 5. [ ] **Request Jev zero-data-retention** from TypeSafe support
    early; it is a support request, not a toggle (verified). Support
    form category "Privacy & data (ZDR, data deletion)" -> "Enable zero

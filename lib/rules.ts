@@ -9,6 +9,25 @@ const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const AWS_ACCESS_KEY = /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g;
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+// UK National Insurance number: two letters (restricted set), six
+// digits, suffix A-D. Spaces between pairs are common in logs.
+const NI_NUMBER = /\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/gi;
+const UK_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
+// Candidate card numbers; Luhn check below decides, so order IDs and
+// timestamps that merely look long are left alone.
+const CARD_CANDIDATE = /\b(?:\d[ -]?){12,18}\d\b/g;
+
+function luhnOk(digits: string): boolean {
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = digits.charCodeAt(i) - 48;
+    if (double) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+    double = !double;
+  }
+  return digits.length >= 13 && digits.length <= 19 && sum % 10 === 0;
+}
 
 const HEALTHCHECK_PATHS = new Set(["/health", "/healthz", "/ready", "/live", "/ping"]);
 
@@ -63,6 +82,29 @@ function cleanString(value: string, field: string, ctx: Ctx): string {
         return replacement;
       });
     }
+  }
+  if (ctx.profile.maskUkPii) {
+    const uk: Array<[RegExp, string, string]> = [
+      [NI_NUMBER, "pii.ni-number", "[REDACTED_NI]"],
+      [UK_POSTCODE, "pii.postcode", "[REDACTED_POSTCODE]"],
+    ];
+    for (const [pattern, ruleId, replacement] of uk) {
+      out = out.replace(pattern, (match) => {
+        ctx.findings.push({
+          logId: ctx.logId, ruleId, field, action: "redact",
+          before: hide(match), after: replacement,
+        });
+        return replacement;
+      });
+    }
+    out = out.replace(CARD_CANDIDATE, (match) => {
+      if (!luhnOk(match.replace(/[ -]/g, ""))) return match;
+      ctx.findings.push({
+        logId: ctx.logId, ruleId: "pii.card", field, action: "redact",
+        before: hide(match), after: "[REDACTED_CARD]",
+      });
+      return "[REDACTED_CARD]";
+    });
   }
   if (ctx.profile.maskEmails) {
     out = out.replace(EMAIL, (match) => {

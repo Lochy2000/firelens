@@ -12,7 +12,7 @@
 ## Jev (TypeSafe)
 - Pin `jev-1.16.0` (aliases: latest→1.14.0, preview→1.16.0). $0.042/1M input, output free; 1.16 promo $0.021 to 31 Dec 2026. 64k ctx/request. https://docs.typesafe.ai/models
 - `POST /v1/systemone`, Bearer key, `{model,state,questions}`; SDK `@typesafe-ai/sdk` Node 22+, `noul/score/choice` builders, probabilities + confidence in answers. https://docs.typesafe.ai/api/system-one · /sdk/javascript.md
-- Rate limits per-org, values only in console (UNVERIFIED until account). No training on inputs; ZDR free by support request — apply early. https://help.typesafe.ai/articles/5974925716
+- Default rate limits 100k tokens/sec + 80 req/sec per org; prepaid credits via Settings -> Billing, no free/trial credits (help.typesafe.ai, checked 21 Dec 2026). Minimum top-up UNVERIFIED. No training on inputs; ZDR free by support request — apply early. https://help.typesafe.ai/articles/5974925716
 
 ## Nova Micro (Bedrock)
 - `amazon.nova-micro-v1:0`; EU geo `eu.amazon.nova-micro-v1:0`; in-region eu-west-2. 128k ctx, text-only. $0.035/$0.14 per 1M (exact EU geo figure UNVERIFIED, ~$0.04/$0.16 secondary).

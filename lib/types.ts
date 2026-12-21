@@ -22,6 +22,7 @@ export interface Finding {
 export interface GuardrailProfile {
   redactSecrets: boolean;
   maskEmails: boolean;
+  maskUkPii: boolean; // NI numbers, postcodes, payment cards (Luhn-checked)
   dropHealthchecks: boolean;
   removeSensitiveKeys: string[];
 }
@@ -29,6 +30,7 @@ export interface GuardrailProfile {
 export const DEFAULT_PROFILE: GuardrailProfile = {
   redactSecrets: true,
   maskEmails: true,
+  maskUkPii: true,
   dropHealthchecks: true,
   removeSensitiveKeys: [
     "authorization", "password", "passwd", "api_key", "x-api-key",
