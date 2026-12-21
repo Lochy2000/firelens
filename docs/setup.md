@@ -34,7 +34,10 @@ Checked 20 Dec 2026. Anything not from official docs is flagged.
    console.typesafe.ai/rate-limits once in — rate limits are only
    visible there (UNVERIFIED until then).
 5. [ ] **Request Jev zero-data-retention** from TypeSafe support
-   early; it is a support request, not a toggle (verified). Draft:
+   early; it is a support request, not a toggle (verified). Support
+   form category "Privacy & data (ZDR, data deletion)" -> "Enable zero
+   data retention (ZDR)", include organisation ID; free for every
+   organisation (help.typesafe.ai, checked 20 Dec 2026). Draft:
    "Hi — building a public log-security workbench for the AWS Amplify
    hackathon. Log lines users paste are sent to Jev for scoring.
    Please enable zero data retention on my organisation."

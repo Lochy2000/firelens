@@ -74,3 +74,40 @@ test("findings never carry a full secret", () => {
   const { findings } = cleanLogs([line({ message: `token ${secret}` })], DEFAULT_PROFILE);
   assert.ok(findings.every((f) => !f.before.includes(secret)));
 });
+
+test("findings hide short secrets and emails whole, not truncated", () => {
+  const { findings } = cleanLogs(
+    [line({ user: { password: "hunter2-not-real", email: "sam.patel@example.com" },
+            message: "key AKIAIOSFODNN7EXAMPLE failed" })],
+    DEFAULT_PROFILE,
+  );
+  const text = JSON.stringify(findings);
+  assert.ok(!text.includes("hunter2"));
+  assert.ok(!text.includes("sam.patel"));
+  assert.ok(!text.includes("AKIAIOSFODNN7EXAMPLE"));
+});
+
+test("compound sensitive keys are removed, lookalikes kept", () => {
+  const { lines } = cleanLogs(
+    [line({ access_token: "a", nested: { client_secret: "b", user_password: "c" },
+            token_count: 42, secretary: "Sam" })],
+    DEFAULT_PROFILE,
+  );
+  const raw = lines[0].raw;
+  assert.equal(raw["access_token"], undefined);
+  const nested = raw["nested"] as Record<string, unknown>;
+  assert.equal(nested["client_secret"], undefined);
+  assert.equal(nested["user_password"], undefined);
+  assert.equal(raw["token_count"], 42);
+  assert.equal(raw["secretary"], "Sam");
+});
+
+test("exports cover every healthcheck path and secret pattern", () => {
+  const out = exportConfig(DEFAULT_PROFILE);
+  for (const path of ["/health", "/healthz", "/ready", "/live", "/ping"]) {
+    assert.ok(out.fluentBit.includes(`Exclude path ${path}`), path);
+  }
+  assert.ok(out.fluentBitLua.includes("sensitive"));
+  assert.ok(out.fluentd.includes("Bearer"));
+  assert.ok(out.fluentd.includes("AKIA|ASIA"));
+});

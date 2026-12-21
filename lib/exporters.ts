@@ -37,6 +37,9 @@ function fluentBitFragment(profile: GuardrailProfile): string {
       "    Match   *",
       "    Exclude path /health",
       "    Exclude path /healthz",
+      "    Exclude path /ready",
+      "    Exclude path /live",
+      "    Exclude path /ping",
       "    Exclude user_agent ELB-HealthChecker",
     );
   }
@@ -61,6 +64,8 @@ function fluentBitFragment(profile: GuardrailProfile): string {
 
 function guardLua(profile: GuardrailProfile): string {
   const subs: string[] = [];
+  const sensitive = profile.removeSensitiveKeys
+    .map((k) => k.toLowerCase().replace(/[-_]/g, ""));
   if (profile.redactSecrets) {
     subs.push(
       '    s = s:gsub("eyJ[%w_-]+%.[%w_-]+%.[%w_-]+", "[REDACTED_JWT]")',
@@ -81,10 +86,15 @@ function guardLua(profile: GuardrailProfile): string {
     "    return s",
     "end",
     "",
+    "local sensitive = { " +
+      sensitive.map((k) => `["${k}"] = true`).join(", ") + " }",
     "local function walk(v)",
     '    if type(v) == "string" then return clean(v) end',
     '    if type(v) == "table" then',
-    "        for k, item in pairs(v) do v[k] = walk(item) end",
+    "        for k, item in pairs(v) do",
+    '            local key = type(k) == "string" and k:lower():gsub("[-_]", "") or nil',
+    "            if key and sensitive[key] then v[k] = nil else v[k] = walk(item) end",
+    "        end",
     "    end",
     "    return v",
     "end",
@@ -100,6 +110,9 @@ function fluentdFragment(profile: GuardrailProfile): string {
   const parts = [
     "# FireLens Guard — extra config fragment (filters only).",
     "# Fluentd is the secondary router; Fluent Bit is AWS-recommended.",
+    "# Note: record_transformer rewrites the log field only. For nested",
+    "# JSON fields use the Fluent Bit export, whose Lua filter walks",
+    "# every string and removes sensitive keys at any depth.",
   ];
   if (profile.dropHealthchecks) {
     parts.push(
@@ -113,17 +126,22 @@ function fluentdFragment(profile: GuardrailProfile): string {
       "</filter>",
     );
   }
-  const records: string[] = [];
+  // One chained log rewrite: two `log` keys in one <record> would
+  // overwrite each other, silently dropping the first redaction.
+  const subs: string[] = [];
   if (profile.redactSecrets) {
-    records.push(
-      "    log ${record['log'].to_s.gsub(/eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+/, '[REDACTED_JWT]')}",
+    subs.push(
+      ".gsub(/eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+/, '[REDACTED_JWT]')",
+      ".gsub(/Bearer\\s+[\\w.~+\/=\-]+/i, 'Bearer [REDACTED]')",
+      ".gsub(/\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b/, '[REDACTED_AWS_KEY]')",
     );
   }
   if (profile.maskEmails) {
-    records.push(
-      "    log ${record['log'].to_s.gsub(/([\\w.+-])[\\w.+-]*@([\\w.-]+\\.[A-Za-z]+)/, '\\\\1***@\\\\2')}",
-    );
+    subs.push(".gsub(/([\\w.+-])[\\w.+-]*@([\\w.-]+\\.[A-Za-z]+)/, '\\\\1***@\\\\2')");
   }
+  const records = subs.length > 0
+    ? [`    log \${record['log'].to_s${subs.join("")}}`]
+    : [];
   if (records.length > 0 || profile.removeSensitiveKeys.length > 0) {
     parts.push("", "<filter **>", "  @type record_transformer", "  enable_ruby true");
     if (profile.removeSensitiveKeys.length > 0) {

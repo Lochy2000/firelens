@@ -15,7 +15,7 @@ export interface Finding {
   ruleId: string;
   field: string; // dotted path, "" for whole-line actions
   action: FindingAction;
-  before: string; // truncated — never a full secret
+  before: string; // hidden placeholder — never the matched value
   after: string;
 }
 
@@ -30,7 +30,11 @@ export const DEFAULT_PROFILE: GuardrailProfile = {
   redactSecrets: true,
   maskEmails: true,
   dropHealthchecks: true,
-  removeSensitiveKeys: ["authorization", "password", "api_key", "apikey", "secret", "token"],
+  removeSensitiveKeys: [
+    "authorization", "password", "passwd", "api_key", "x-api-key",
+    "secret", "client_secret", "token", "access_token", "refresh_token",
+    "cookie", "set-cookie", "private_key",
+  ],
 };
 
 export interface CleanResult {

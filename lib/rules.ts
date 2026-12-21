@@ -12,8 +12,26 @@ const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 
 const HEALTHCHECK_PATHS = new Set(["/health", "/healthz", "/ready", "/live", "/ping"]);
 
-function truncate(value: string): string {
-  return value.length <= 24 ? value : `${value.slice(0, 12)}…${value.slice(-4)}`;
+// Findings are shown in the UI and may end up in a shared report, so
+// they never carry the matched value itself — not even truncated.
+// A 20-char AWS key or a short password would survive truncation whole.
+function hide(value: string): string {
+  return `[hidden · ${value.length} chars]`;
+}
+
+function normaliseKey(key: string): string {
+  return key.toLowerCase().replace(/[-_]/g, "");
+}
+
+// Exact match on the normalised key (apiKey = api_key = x-api-key style
+// variants of listed keys), plus suffix match so user_password,
+// auth_token and app_secret are caught without listing every compound.
+function isSensitiveKey(key: string, remove: Set<string>): boolean {
+  const k = normaliseKey(key);
+  if (remove.has(k)) return true;
+  return ["password", "passwd", "secret", "apikey", "privatekey", "token"].some(
+    (suffix) => k.length > suffix.length && k.endsWith(suffix),
+  );
 }
 
 function maskEmail(email: string): string {
@@ -40,7 +58,7 @@ function cleanString(value: string, field: string, ctx: Ctx): string {
       out = out.replace(pattern, (match) => {
         ctx.findings.push({
           logId: ctx.logId, ruleId, field, action: "redact",
-          before: truncate(match), after: replacement,
+          before: hide(match), after: replacement,
         });
         return replacement;
       });
@@ -51,7 +69,7 @@ function cleanString(value: string, field: string, ctx: Ctx): string {
       const masked = maskEmail(match);
       ctx.findings.push({
         logId: ctx.logId, ruleId: "pii.email", field, action: "mask",
-        before: truncate(match), after: masked,
+        before: hide(match), after: masked,
       });
       return masked;
     });
@@ -75,14 +93,14 @@ function cleanObject(
   prefix: string,
   ctx: Ctx,
 ): Record<string, unknown> {
-  const remove = new Set(ctx.profile.removeSensitiveKeys.map((k) => k.toLowerCase()));
+  const remove = new Set(ctx.profile.removeSensitiveKeys.map(normaliseKey));
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
     const field = prefix ? `${prefix}.${key}` : key;
-    if (remove.has(key.toLowerCase())) {
+    if (isSensitiveKey(key, remove)) {
       ctx.findings.push({
         logId: ctx.logId, ruleId: "key.sensitive", field, action: "remove-key",
-        before: truncate(String(value)), after: "(removed)",
+        before: hide(String(value)), after: "(removed)",
       });
       continue;
     }
@@ -107,7 +125,7 @@ export function cleanLogs(lines: LogLine[], profile: GuardrailProfile): CleanRes
     if (profile.dropHealthchecks && isHealthcheck(line.raw)) {
       findings.push({
         logId: line.id, ruleId: "noise.healthcheck", field: "",
-        action: "drop-line", before: truncate(JSON.stringify(line.raw)), after: "(dropped)",
+        action: "drop-line", before: "(healthcheck line)", after: "(dropped)",
       });
       dropped.push(line);
       continue;
