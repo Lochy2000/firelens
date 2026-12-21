@@ -61,13 +61,10 @@ Micro lives (Bedrock).
 - [ ] AWS account created, on Free plan
 - [ ] $5 budget alert set
 
-What happens next (with me, once you say the account exists): I
-install the AWS CLI here, install the Amplify skill
-(`aws agent-toolkit add-skill --skill-name aws-amplify`) and capture
-that output as proof-of-skill, then we do a first Nova Micro test
-call to settle the region (Ireland vs London) and deploy a
-hello-world to Amplify preview. You'll sign in when it asks; I never
-see your password.
+What happens next: the AWS CLI lives on your machine, not in the
+repo, and your credentials stay with you. Follow
+`docs/local-runbook.md` for the commands only you can run (sign-in,
+skill install, first Nova call, deploy) and paste back outputs.
 
 ## Stage 4 — TypeSafe account + Jev key (~10 min, a few dollars)
 
@@ -106,13 +103,11 @@ it goes into Amplify as a secret
 
 ## After the signups
 
-Tell me which stages are done and I'll take it from there:
-
-1. Install AWS CLI + Amplify skill here, capture proof-of-skill.
-2. First Nova Micro call — settles Ireland vs London region.
-3. First Jev call on a preset batch — checks the response shape.
-4. Next.js scaffold + hello-world deploy to Amplify preview, then
-   production.
+Tell me which stages are done, then work through
+`docs/local-runbook.md`: check tools, sign in, install the Amplify
+skill (send me the output as proof), first Nova call (settles
+Ireland vs London), first Jev call. I build the Next.js scaffold;
+you deploy it with the runbook commands.
 
 ## Reference (the detail behind the steps)
 
