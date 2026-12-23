@@ -1,2 +1,10 @@
+node_modules/
+.next/
+out/
+.amplify/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+
 /setup
 .env
