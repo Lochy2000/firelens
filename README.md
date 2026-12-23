@@ -13,10 +13,13 @@ Built for the AWS Amplify Your Ideas competition
 
 ## Status
 
-Core loop is built and tested: rule engine, presets and the Fluent
-Bit / Fluentd exporters live in `lib/`, run `npm test`. Next up is
-the Next.js scaffold, then wiring in Nova and Jev. Plan is in
-`docs/plan.md`, setup steps in `docs/setup.md`.
+Workbench scaffold is in: Next.js app in `app/`, rule engine,
+presets and exporters in `lib/`. Run `npm install`, then
+`npm run dev` for the page or `npm test` for the core tests.
+Nova generation and Jev scoring are not wired in yet, so the page
+runs on the synthetic presets. Plan is in `docs/plan.md`, setup
+steps in `docs/setup.md`, local commands in
+`docs/local-runbook.md`.
 
 ## How it works
 
