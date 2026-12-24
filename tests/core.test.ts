@@ -105,11 +105,37 @@ test("compound sensitive keys are removed, lookalikes kept", () => {
 test("exports cover every healthcheck path and secret pattern", () => {
   const out = exportConfig(DEFAULT_PROFILE);
   for (const path of ["/health", "/healthz", "/ready", "/live", "/ping"]) {
-    assert.ok(out.fluentBit.includes(`Exclude path ${path}`), path);
+    const regex = out.fluentBit.match(/Exclude path (\S+)/)?.[1] ?? "";
+    assert.ok(new RegExp(regex).test(path), path);
+    assert.ok(new RegExp(regex).test(`${path}?a=1`), path);
+    assert.ok(!new RegExp(regex).test(`${path}care/orders`), path);
+    assert.ok(!new RegExp(regex).test(`/api${path}`), path);
   }
   assert.ok(out.fluentBitLua.includes("sensitive"));
-  assert.ok(out.fluentd.includes("Bearer"));
-  assert.ok(out.fluentd.includes("AKIA|ASIA"));
+  assert.ok(out.fluentdPlugin.includes("Bearer"));
+  assert.ok(out.fluentdPlugin.includes("AKIA|ASIA"));
+});
+
+test("exports parse the log field before any other filter", () => {
+  const out = exportConfig(DEFAULT_PROFILE);
+  assert.match(out.fluentBit, /Parsers_File \S+/);
+  assert.match(out.fluentBit.split("[FILTER]")[1], /Name\s+parser[\s\S]*Key_Name log[\s\S]*Parser\s+json/);
+  assert.match(out.fluentd.split("<filter **>")[1], /@type parser[\s\S]*key_name log[\s\S]*@type json/);
+});
+
+test("both scripts cover cards and compound sensitive keys", () => {
+  const out = exportConfig(DEFAULT_PROFILE);
+  for (const script of [out.fluentBitLua, out.fluentdPlugin]) {
+    assert.ok(script.includes("[REDACTED_CARD]"));
+    assert.ok(script.includes("luhn_ok"));
+    assert.ok(/suffixes/i.test(script) && script.includes("privatekey"));
+  }
+});
+
+test("sensitive keys toggle off keeps compound keys too", () => {
+  const raw = { password: "a", user_password: "b" };
+  const { lines } = cleanLogs([line(raw)], { ...DEFAULT_PROFILE, removeSensitiveKeys: [] });
+  assert.deepEqual(lines[0].raw, raw);
 });
 
 test("redacts NI numbers, postcodes and Luhn-valid cards only", () => {

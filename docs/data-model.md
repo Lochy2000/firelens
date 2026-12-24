@@ -43,7 +43,7 @@ type AuditRun = {                 // response object; not persisted in v1
   findings: Finding[];
   before: AuditVerdict[];
   after: AuditVerdict[];
-  exports: { fluentBit: string; fluentd: string; taskDefSnippet: string; dockerfile: string };
+  exports: { fluentBit: string; fluentBitLua: string; fluentd: string; fluentdPlugin: string; taskDefSnippet: string; dockerfile: string };
   meta: { jevModel: string; novaModel?: string; fallbackUsed: boolean; costEstimateUsd: number };
 };
 ```

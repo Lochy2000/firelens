@@ -89,3 +89,16 @@ test("estimateJevCostUsd scales with input tokens", () => {
   assert.equal(cost, 0.042);
   assert.equal(estimateJevCostUsd(0), 0);
 });
+
+test("incomplete Jev replies throw instead of scoring as clean", async () => {
+  for (const body of ["{}", "null", '{"answers":{"has_pii":{"type":"noul","noul":0.9}}}']) {
+    const auditor = createJevAuditor({
+      apiKey: "test-key",
+      fetchImpl: (async () => new Response(body, { status: 200 })) as typeof fetch,
+    });
+    await assert.rejects(
+      auditor.audit([{ id: "x", raw: { message: "hi" }, source: "paste" }]),
+      /missing or invalid answers/,
+    );
+  }
+});

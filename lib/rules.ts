@@ -5,17 +5,17 @@
 
 import type { CleanResult, Finding, GuardrailProfile, LogLine } from "./types.ts";
 
-const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
-const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-const AWS_ACCESS_KEY = /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g;
-const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+export const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
+export const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
+export const AWS_ACCESS_KEY = /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g;
+export const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 // UK National Insurance number: two letters (restricted set), six
 // digits, suffix A-D. Spaces between pairs are common in logs.
-const NI_NUMBER = /\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/gi;
-const UK_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
+export const NI_NUMBER = /\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/gi;
+export const UK_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
 // Candidate card numbers; Luhn check below decides, so order IDs and
 // timestamps that merely look long are left alone.
-const CARD_CANDIDATE = /\b(?:\d[ -]?){12,18}\d\b/g;
+export const CARD_CANDIDATE = /\b(?:\d[ -]?){12,18}\d\b/g;
 
 function luhnOk(digits: string): boolean {
   let sum = 0;
@@ -29,7 +29,7 @@ function luhnOk(digits: string): boolean {
   return digits.length >= 13 && digits.length <= 19 && sum % 10 === 0;
 }
 
-const HEALTHCHECK_PATHS = new Set(["/health", "/healthz", "/ready", "/live", "/ping"]);
+export const HEALTHCHECK_PATHS = new Set(["/health", "/healthz", "/ready", "/live", "/ping"]);
 
 // Findings are shown in the UI and may end up in a shared report, so
 // they never carry the matched value itself - not even truncated.
@@ -38,17 +38,21 @@ function hide(value: string): string {
   return `[hidden , ${value.length} chars]`;
 }
 
-function normaliseKey(key: string): string {
+export function normaliseKey(key: string): string {
   return key.toLowerCase().replace(/[-_]/g, "");
 }
+
+export const SENSITIVE_SUFFIXES = ["password", "passwd", "secret", "apikey", "privatekey", "token"];
 
 // Exact match on the normalised key (apiKey = api_key = x-api-key style
 // variants of listed keys), plus suffix match so user_password,
 // auth_token and app_secret are caught without listing every compound.
+// An empty list means the toggle is off, so suffixes are skipped too.
 function isSensitiveKey(key: string, remove: Set<string>): boolean {
+  if (remove.size === 0) return false;
   const k = normaliseKey(key);
   if (remove.has(k)) return true;
-  return ["password", "passwd", "secret", "apikey", "privatekey", "token"].some(
+  return SENSITIVE_SUFFIXES.some(
     (suffix) => k.length > suffix.length && k.endsWith(suffix),
   );
 }

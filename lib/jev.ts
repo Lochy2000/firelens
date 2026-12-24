@@ -113,8 +113,26 @@ function normaliseRiskProbs(value: unknown): number[] {
   return [];
 }
 
+function isScore(n: unknown): n is number {
+  return typeof n === "number" && Number.isFinite(n);
+}
+
+// A missing answer must not turn into 0, which reads as "clean" on the
+// scorecard. Throw instead; the route falls back to rules only.
+function assertComplete(answers: NonNullable<JevResponse["answers"]>): void {
+  const missing: string[] = [];
+  if (!isScore(answers.has_pii?.noul)) missing.push("has_pii");
+  if (!isScore(answers.has_secret?.noul)) missing.push("has_secret");
+  if (!ATTACK_OPTIONS.includes(answers.attack_type?.choice as AttackType)) missing.push("attack_type");
+  if (!isScore(answers.risk_score?.score)) missing.push("risk_score");
+  if (missing.length > 0) {
+    throw new Error(`Jev reply had missing or invalid answers: ${missing.join(", ")}`);
+  }
+}
+
 function parseVerdict(logId: string, data: JevResponse): { verdict: AuditVerdict; usage: AuditUsage } {
-  const answers = data.answers ?? {};
+  const answers = data?.answers ?? {};
+  assertComplete(answers);
   const attackConf = clamp01(answers.attack_type?.confidence);
   const riskConf = clamp01(answers.risk_score?.confidence);
   const confidence =

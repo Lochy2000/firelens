@@ -35,6 +35,7 @@ const EXPORT_TABS = [
   { key: "fluentBit", label: "Fluent Bit" },
   { key: "fluentBitLua", label: "guard.lua" },
   { key: "fluentd", label: "Fluentd" },
+  { key: "fluentdPlugin", label: "guard.rb" },
 ] as const;
 
 const SAMPLE_PASTE =
@@ -111,11 +112,16 @@ export default function Home() {
     }
   }
 
-  const beforeAvgPii = auditResult ? avg(auditResult.before.map((v) => v.hasPii)) : 0;
+  // Average the same lines on both sides. Counting dropped lines only in
+  // "before" can make a cleaned batch look worse.
+  const afterIds = new Set(auditResult?.after.map((v) => v.logId));
+  const beforeKept = auditResult?.before.filter((v) => afterIds.has(v.logId)) ?? [];
+  const droppedCount = (auditResult?.before.length ?? 0) - beforeKept.length;
+  const beforeAvgPii = avg(beforeKept.map((v) => v.hasPii));
   const afterAvgPii = auditResult ? avg(auditResult.after.map((v) => v.hasPii)) : 0;
-  const beforeAvgSecret = auditResult ? avg(auditResult.before.map((v) => v.hasSecret)) : 0;
+  const beforeAvgSecret = avg(beforeKept.map((v) => v.hasSecret));
   const afterAvgSecret = auditResult ? avg(auditResult.after.map((v) => v.hasSecret)) : 0;
-  const beforeAvgRisk = auditResult ? avg(auditResult.before.map((v) => v.riskScore)) : 0;
+  const beforeAvgRisk = avg(beforeKept.map((v) => v.riskScore));
   const afterAvgRisk = auditResult ? avg(auditResult.after.map((v) => v.riskScore)) : 0;
 
   return (
@@ -246,7 +252,14 @@ export default function Home() {
                 out tokens (~${auditResult.meta.costEstimateUsd.toFixed(6)})
               </span>
             </h2>
-            <div className="score-grid">
+            {droppedCount > 0 && (
+              <p className="blurb">
+                {beforeKept.length > 0
+                  ? `Averages cover the ${beforeKept.length} kept lines. ${droppedCount} dropped, listed below.`
+                  : "Every line was dropped, so there is nothing to average."}
+              </p>
+            )}
+            {beforeKept.length > 0 && <div className="score-grid">
               <div>
                 <div className="metric-label">Avg PII prob</div>
                 <div className="metric-value">
@@ -265,7 +278,7 @@ export default function Home() {
                   {beforeAvgRisk.toFixed(2)} → {afterAvgRisk.toFixed(2)}
                 </div>
               </div>
-            </div>
+            </div>}
             <ul className="findings">
               {auditResult.before.map((b) => {
                 const a = auditResult.after.find((v) => v.logId === b.logId);
