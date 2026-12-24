@@ -124,10 +124,14 @@ export async function POST(request: Request) {
       meta.inputTokens = beforeRes.usage.inputTokens + afterRes.usage.inputTokens;
       meta.outputTokens = beforeRes.usage.outputTokens + afterRes.usage.outputTokens;
       meta.costEstimateUsd = estimateJevCostUsd(meta.inputTokens);
-    } catch {
+    } catch (err) {
       // Do not echo raw error payloads that might include request state.
+      const status = err instanceof Error ? err.message.match(/returned (\d{3})/)?.[1] : undefined;
+      console.error("Jev audit failed", status ? `(HTTP ${status})` : "(network/parse error)");
       meta.fallbackUsed = true;
-      meta.jevUnavailableReason = "Jev audit failed; showing deterministic rule results only.";
+      meta.jevUnavailableReason = status
+        ? `Jev audit failed (HTTP ${status}); showing deterministic rule results only.`
+        : "Jev audit failed; showing deterministic rule results only.";
     }
   }
 

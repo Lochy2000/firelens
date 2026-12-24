@@ -69,6 +69,10 @@ test("createJevAuditor sends jev-1.16.0 payload and parses answers + usage", asy
 
   assert.equal(capturedAuth, "Bearer test-key");
   assert.equal(capturedBody?.["model"], JEV_MODEL);
+  const questions = capturedBody?.["questions"] as Record<string, Record<string, unknown>>;
+  assert.equal(typeof questions["attack_type"]["criteria"], "object");
+  assert.ok(!Array.isArray(questions["attack_type"]["criteria"]));
+  assert.ok(Array.isArray(questions["risk_score"]["criteria"]));
   assert.equal(result.model, "jev-1.16.0");
   assert.equal(result.usage.inputTokens, 282);
   assert.equal(result.usage.outputTokens, 22);

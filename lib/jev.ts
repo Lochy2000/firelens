@@ -47,12 +47,19 @@ export const JEV_QUESTIONS = {
   attack_type: {
     type: "choice",
     instructions: "Which attack pattern best matches this log line?",
-    options: ATTACK_OPTIONS,
+    criteria: {
+      none: "Routine traffic or operational log with no attack pattern.",
+      sqli_probe: "SQL injection attempt such as quotes, OR 1=1, UNION SELECT, or SQL comments.",
+      auth_bruteforce: "Repeated failed logins, credential stuffing, or brute-force authentication.",
+      ssrf_attempt:
+        "Server-side request forgery targeting internal IPs, metadata endpoints, or localhost.",
+      malformed_payload: "Broken, fuzzing, or unexpected payload structure probing for parser bugs.",
+    },
   },
   risk_score: {
     type: "score",
     instructions: "Rate the security and privacy risk of writing this log line to a shared log store.",
-    levels: RISK_LEVELS,
+    criteria: RISK_LEVELS,
   },
 } as const;
 
