@@ -13,10 +13,12 @@
 - Pin `jev-1.16.0` (aliases: latest>1.14.0, preview>1.16.0). $0.042/1M input, output free; 1.16 promo $0.021 to 31 Dec 2026. 64k ctx/request. https://docs.typesafe.ai/models
 - `POST /v1/systemone`, Bearer key, `{model,state,questions}`; SDK `@typesafe-ai/sdk` Node 22+, `noul/score/choice` builders, probabilities + confidence in answers. https://docs.typesafe.ai/api/system-one - /sdk/javascript.md
 - Default rate limits 100k tokens/sec + 80 req/sec per org; prepaid credits via Settings -> Billing, no free/trial credits (help.typesafe.ai, checked 21 Dec 2026). Minimum top-up UNVERIFIED. No training on inputs; ZDR free by support request - apply early. https://help.typesafe.ai/articles/5974925716
+- Live check 23 Dec 2026: `POST /v1/systemone` with `jev-1.16.0` returned `{"model":"jev-1.16.0","answers":{"has_pii":{"type":"noul","noul":0.93}},"usage":{"input_tokens":282,"output_tokens":22}}`.
 
 ## Nova Micro (Bedrock)
 - `amazon.nova-micro-v1:0`; EU geo `eu.amazon.nova-micro-v1:0`; in-region eu-west-2. 128k ctx, text-only. $0.035/$0.14 per 1M (exact EU geo figure UNVERIFIED, ~$0.04/$0.16 secondary).
 - No structured output on Micro; tool calling supported (validate anyway). Converse API via `@aws-sdk/client-bedrock-runtime`. Model access: first invocation enables, no request for Amazon models. https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-micro.html - /model-access.html
+- Live check 23 Dec 2026: `eu-north-1` bare `amazon.nova-micro-v1:0` requires an inference profile; `eu.amazon.nova-micro-v1:0` returned `Operation not allowed`; `eu-west-2` returned `AccessDeniedException` ("Your account is currently being verified"). Re-test once verification clears.
 
 ## FireLens / Fluent
 - Router type fluentd|fluentbit; custom config via config-file-type file|s3 (Fargate: file only), path must not be the reserved generated path. Generated order: sources > metadata > your fragment > sinks. Export filters only, no match/output in v1. Tags `<container>-firelens-<taskID>`; guard filters match `*`/`**`.

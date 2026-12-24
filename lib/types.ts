@@ -44,3 +44,52 @@ export interface CleanResult {
   dropped: LogLine[]; // lines removed entirely (e.g. healthchecks)
   findings: Finding[];
 }
+
+export type AttackType =
+  | "none"
+  | "sqli_probe"
+  | "auth_bruteforce"
+  | "ssrf_attempt"
+  | "malformed_payload";
+
+export interface AuditVerdict {
+  logId: string;
+  hasPii: number; // Jev noul probability 0-1
+  hasSecret: number; // Jev noul probability 0-1
+  attackType: AttackType;
+  attackProbabilities: Record<string, number>;
+  riskScore: number; // Jev score 0-3, may be fractional
+  riskProbabilities: number[];
+  confidence: number;
+}
+
+export interface AuditUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface AuditBatchResult {
+  verdicts: AuditVerdict[];
+  usage: AuditUsage;
+  model: string;
+}
+
+export interface Auditor {
+  audit(lines: LogLine[]): Promise<AuditBatchResult>;
+}
+
+export interface AuditMeta {
+  jevModel: string;
+  jevUsed: boolean;
+  jevUnavailableReason?: string;
+  novaModel?: string;
+  fallbackUsed: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  costEstimateUsd: number;
+}
+
+export const LIMITS = {
+  maxBatchLines: 15,
+  maxPasteBytes: 32 * 1024,
+} as const;

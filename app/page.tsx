@@ -1,16 +1,24 @@
 "use client";
 
-// First workbench screen. Presets, toggles, before/after and exports
-// run on the tested core in lib/. Model calls (Nova generation, Jev
-// audit) plug in later as route handlers; nothing here stores logs.
+// Workbench screen: presets or pasted JSON logs, deterministic guardrail
+// toggles, live Jev before/after scoring via /api/audit, and FireLens
+// export fragments. Nothing here stores raw logs.
 
 import { useMemo, useState } from "react";
 import { exportConfig } from "../lib/exporters.ts";
+import { parsePastedLogs } from "../lib/parse.ts";
 import { PRESETS } from "../lib/presets.ts";
 import { cleanLogs } from "../lib/rules.ts";
-import { DEFAULT_PROFILE, type GuardrailProfile } from "../lib/types.ts";
+import {
+  DEFAULT_PROFILE,
+  LIMITS,
+  type AuditMeta,
+  type AuditVerdict,
+  type GuardrailProfile,
+} from "../lib/types.ts";
 
 type ToggleKey = "redactSecrets" | "maskEmails" | "maskUkPii" | "dropHealthchecks";
+type InputMode = "preset" | "paste";
 
 const TOGGLES: { key: ToggleKey; label: string }[] = [
   { key: "redactSecrets", label: "Redact secrets" },
@@ -19,9 +27,6 @@ const TOGGLES: { key: ToggleKey; label: string }[] = [
   { key: "dropHealthchecks", label: "Drop healthchecks" },
 ];
 
-// Sensitive-key removal lives in the profile as a list, not a boolean.
-// The toggle swaps between the default list and an empty one, so turning
-// every guardrail off really does show the raw batch again.
 const SENSITIVE_KEYS_TOGGLE = {
   label: "Remove sensitive keys (password, token, ...)",
 };
@@ -32,46 +37,148 @@ const EXPORT_TABS = [
   { key: "fluentd", label: "Fluentd" },
 ] as const;
 
+const SAMPLE_PASTE =
+  '{"level":"info","service":"auth","message":"login ok for alex@example.co.uk"}\n' +
+  '{"level":"error","service":"api","authorization":"Bearer abcdefgh12345678","message":"upstream timeout"}';
+
 function show(lines: { raw: Record<string, unknown> }[]): string {
   return lines.map((l) => JSON.stringify(l.raw)).join("\n");
 }
 
+function pct(n: number): string {
+  return `${Math.round(n * 100)}%`;
+}
+
+function avg(values: number[]): number {
+  if (values.length === 0) return 0;
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+interface AuditResponse {
+  before: AuditVerdict[];
+  after: AuditVerdict[];
+  meta: AuditMeta;
+}
+
 export default function Home() {
+  const [mode, setMode] = useState<InputMode>("preset");
   const [presetId, setPresetId] = useState(PRESETS[0].id);
+  const [pasteText, setPasteText] = useState(SAMPLE_PASTE);
   const [profile, setProfile] = useState<GuardrailProfile>(DEFAULT_PROFILE);
   const [tab, setTab] = useState<(typeof EXPORT_TABS)[number]["key"]>("fluentBit");
   const [copied, setCopied] = useState(false);
 
+  const [auditing, setAuditing] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [auditResult, setAuditResult] = useState<AuditResponse | null>(null);
+
   const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0];
-  const result = useMemo(() => cleanLogs(preset.lines, profile), [preset, profile]);
+  const parsedPaste = useMemo(
+    () => (mode === "paste" ? parsePastedLogs(pasteText) : { lines: [] }),
+    [mode, pasteText],
+  );
+  const activeLines = mode === "preset" ? preset.lines : parsedPaste.lines;
+  const result = useMemo(() => cleanLogs(activeLines, profile), [activeLines, profile]);
   const exports_ = useMemo(() => exportConfig(profile), [profile]);
+
+  function clearAudit() {
+    setAuditResult(null);
+    setAuditError(null);
+  }
+
+  async function runAudit() {
+    if (activeLines.length === 0) return;
+    setAuditing(true);
+    setAuditError(null);
+    try {
+      const res = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: activeLines, profile }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuditError(typeof data.error === "string" ? data.error : "Audit request failed.");
+        setAuditResult(null);
+        return;
+      }
+      setAuditResult({ before: data.before ?? [], after: data.after ?? [], meta: data.meta });
+    } catch {
+      setAuditError("Could not reach /api/audit.");
+      setAuditResult(null);
+    } finally {
+      setAuditing(false);
+    }
+  }
+
+  const beforeAvgPii = auditResult ? avg(auditResult.before.map((v) => v.hasPii)) : 0;
+  const afterAvgPii = auditResult ? avg(auditResult.after.map((v) => v.hasPii)) : 0;
+  const beforeAvgSecret = auditResult ? avg(auditResult.before.map((v) => v.hasSecret)) : 0;
+  const afterAvgSecret = auditResult ? avg(auditResult.after.map((v) => v.hasSecret)) : 0;
+  const beforeAvgRisk = auditResult ? avg(auditResult.before.map((v) => v.riskScore)) : 0;
+  const afterAvgRisk = auditResult ? avg(auditResult.after.map((v) => v.riskScore)) : 0;
 
   return (
     <main>
       <header>
         <h1>FireLens Guard</h1>
         <p className="lede">
-          Your logs leak more than you think. Pick a synthetic batch, switch
-          guardrails on and off, see what gets caught, then export the
-          FireLens config that does the same job in production. Rules
-          redact; nothing here claims zero leakage.
+          Your logs leak more than you think. Pick a synthetic batch or paste
+          your own JSON logs, flip guardrails, run a Jev before/after score,
+          then export the FireLens config. Rules redact; Jev only scores.
+          Nothing here claims zero leakage or stores raw logs.
         </p>
       </header>
 
-      <section aria-label="Preset batch">
-        <h2>1. Dirty batch (synthetic)</h2>
+      <section aria-label="Log source">
+        <h2>1. Log batch</h2>
         <div className="presets">
           {PRESETS.map((p) => (
             <button
               key={p.id}
-              aria-pressed={p.id === presetId}
-              onClick={() => setPresetId(p.id)}
+              aria-pressed={mode === "preset" && p.id === presetId}
+              onClick={() => {
+                setMode("preset");
+                setPresetId(p.id);
+                clearAudit();
+              }}
             >
               {p.title}
             </button>
           ))}
+          <button
+            aria-pressed={mode === "paste"}
+            onClick={() => {
+              setMode("paste");
+              clearAudit();
+            }}
+          >
+            Paste JSON logs
+          </button>
         </div>
-        <p className="blurb">{preset.blurb}</p>
+
+        {mode === "preset" ? (
+          <p className="blurb">{preset.blurb}</p>
+        ) : (
+          <div className="paste-box">
+            <label htmlFor="paste-input" className="blurb">
+              One JSON object per line (or a JSON array). Capped at{" "}
+              {LIMITS.maxBatchLines} lines / {LIMITS.maxPasteBytes / 1024} KB.
+              Never stored.
+            </label>
+            <textarea
+              id="paste-input"
+              rows={5}
+              value={pasteText}
+              onChange={(e) => {
+                setPasteText(e.target.value);
+                clearAudit();
+              }}
+              spellCheck={false}
+            />
+            {parsedPaste.error && <p className="error">{parsedPaste.error}</p>}
+          </div>
+        )}
       </section>
 
       <section aria-label="Guardrails">
@@ -82,9 +189,10 @@ export default function Home() {
               <input
                 type="checkbox"
                 checked={profile[t.key]}
-                onChange={(e) =>
-                  setProfile({ ...profile, [t.key]: e.target.checked })
-                }
+                onChange={(e) => {
+                  setProfile({ ...profile, [t.key]: e.target.checked });
+                  clearAudit();
+                }}
               />
               {t.label}
             </label>
@@ -93,26 +201,95 @@ export default function Home() {
             <input
               type="checkbox"
               checked={profile.removeSensitiveKeys.length > 0}
-              onChange={(e) =>
+              onChange={(e) => {
                 setProfile({
                   ...profile,
                   removeSensitiveKeys: e.target.checked
                     ? DEFAULT_PROFILE.removeSensitiveKeys
                     : [],
-                })
-              }
+                });
+                clearAudit();
+              }}
             />
             {SENSITIVE_KEYS_TOGGLE.label}
           </label>
         </div>
+
+        <div className="audit-bar">
+          <button
+            className="primary"
+            disabled={auditing || activeLines.length === 0}
+            onClick={runAudit}
+          >
+            {auditing ? "Auditing with Jev..." : "Audit before & after with Jev"}
+          </button>
+          <span className="hint">
+            Scores probabilities and confidence only (not a zero-leakage guarantee).
+          </span>
+        </div>
+
+        {auditError && <p className="error">{auditError}</p>}
+
+        {auditResult && !auditResult.meta.jevUsed && (
+          <p className="blurb">
+            Jev unavailable: {auditResult.meta.jevUnavailableReason} Deterministic
+            rule results below are still live.
+          </p>
+        )}
+
+        {auditResult && auditResult.meta.jevUsed && (
+          <div className="scorecard panel" aria-label="Jev before and after scorecard">
+            <h2>
+              Jev scorecard ({auditResult.meta.jevModel})
+              <span className="count ok">
+                {auditResult.meta.inputTokens} in / {auditResult.meta.outputTokens}{" "}
+                out tokens (~${auditResult.meta.costEstimateUsd.toFixed(6)})
+              </span>
+            </h2>
+            <div className="score-grid">
+              <div>
+                <div className="metric-label">Avg PII prob</div>
+                <div className="metric-value">
+                  {pct(beforeAvgPii)} → {pct(afterAvgPii)}
+                </div>
+              </div>
+              <div>
+                <div className="metric-label">Avg secret prob</div>
+                <div className="metric-value">
+                  {pct(beforeAvgSecret)} → {pct(afterAvgSecret)}
+                </div>
+              </div>
+              <div>
+                <div className="metric-label">Avg risk (0–3)</div>
+                <div className="metric-value">
+                  {beforeAvgRisk.toFixed(2)} → {afterAvgRisk.toFixed(2)}
+                </div>
+              </div>
+            </div>
+            <ul className="findings">
+              {auditResult.before.map((b) => {
+                const a = auditResult.after.find((v) => v.logId === b.logId);
+                return (
+                  <li key={b.logId}>
+                    <strong>{b.logId}</strong>: PII {pct(b.hasPii)} →{" "}
+                    {a ? pct(a.hasPii) : "dropped"} | Secret {pct(b.hasSecret)} →{" "}
+                    {a ? pct(a.hasSecret) : "dropped"} | Risk{" "}
+                    {b.riskScore.toFixed(2)} → {a ? a.riskScore.toFixed(2) : "dropped"}{" "}
+                    | Attack {b.attackType} | Conf {pct(b.confidence)}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className="grid" aria-label="Before and after">
         <div className="panel">
           <h2>
-            Before <span className="count">{preset.lines.length} lines</span>
+            Before <span className="count">{activeLines.length} lines</span>
           </h2>
-          <pre>{show(preset.lines)}</pre>
+          <pre>{show(activeLines)}</pre>
         </div>
         <div className="panel">
           <h2>
@@ -169,9 +346,8 @@ export default function Home() {
       </section>
 
       <footer>
-        Synthetic preset data only for now; nothing is stored. Jev
-        before/after scoring, Nova-generated batches and paste-your-own
-        logs land next.
+        Nothing is stored or logged server-side. Nova Micro generation plugs in
+        behind the LogSource interface once AWS Bedrock access clears.
       </footer>
     </main>
   );
